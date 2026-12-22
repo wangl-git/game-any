@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大O仓库 · Big-O Warehouse</title>
+<style>
+  :root{
+    --paper:#f3ecd9;
+    --paper2:#e8dfc6;
+    --ink:#1b1a16;
+    --ink2:#3b382e;
+    --orange:#e8531a;
+    --orange2:#ff7a3d;
+    --green:#2f7d4f;
+    --red:#c53025;
+    --border:3px solid var(--ink);
+    --dot: rgba(27,26,22,.16);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:"Courier New","SFMono-Regular",Consolas,"PingFang SC","Microsoft YaHei",monospace;
+    color:var(--ink);
+    background-color:#211f1a;
+    background-image:
+      radial-gradient(var(--dot) 1px, transparent 1px),
+      radial-gradient(circle at 50% 0%, rgba(243,236,217,.06), transparent 60%);
+    background-size:6px 6px, 100% 100%;
+    padding:12px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;cursor:pointer}
+
+  .shell{
+    max-width:1120px;margin:0 auto;
+    border:4px solid var(--ink);
+    background:var(--paper);
+    box-shadow:0 0 0 3px var(--paper2), 0 18px 60px rgba(0,0,0,.55);
+    position:relative;
+    overflow:hidden;
+  }
+  /* 顶部装饰条 */
+  .tape{
+    height:14px;background:var(--ink);
+    background-image:repeating-linear-gradient(135deg,var(--ink) 0 10px,var(--paper2) 10px 12px);
+    border-bottom:3px solid var(--ink);
+  }
+  .head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 14px;background:var(--ink);color:var(--paper);
+  }
+  .head .brand{font-weight:900;font-size:15px;letter-spacing:2px}
+  .head .brand span{color:var(--orange2)}
+  .head .tools{display:flex;gap:6px;align-items:center}
+  .tbtn{
+    background:var(--paper);color:var(--ink);border:2px solid var(--paper);
+    font-size:12px;font-weight:800;padding:4px 9px;letter-spacing:.5px;
+  }
+  .tbtn:hover{background:var(--orange2);border-color:var(--orange2)}
+  .tbtn.on{background:var(--orange);border-color:var(--orange);color:#fff}
+
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1fr) 232px;
+    gap:12px;padding:12px;
+    background-image:radial-gradient(rgba(27,26,22,.10) 1px,transparent 1px);
+    background-size:5px 5px;
+  }
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+  .panel{background:var(--paper);border:var(--border);position:relative}
+  .panel::after{
+    content:"";position:absolute;inset:3px;border:1px solid rgba(27,26,22,.22);pointer-events:none;
+  }
+  .banner{padding:14px 18px 12px}
+  .banner h1{font-size:34px;font-weight:900;letter-spacing:3px;line-height:1.1}
+  .banner .sub{margin-top:8px;font-size:13px;font-weight:700;color:var(--ink2)}
+  .dashed{border:0;border-top:2px dashed var(--ink);margin:10px 0}
+  .banner .rule{font-size:15px;font-weight:900}
+  .banner .rule em{font-style:normal;color:var(--orange);text-decoration:underline}
+
+  /* 右侧状态栏 */
+  .side{display:flex;flex-direction:column;gap:12px}
+  .status{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .status .car-no{font-size:15px;font-weight:900;letter-spacing:1px}
+  .status .meta{font-size:13px;font-weight:800;display:flex;justify-content:space-between}
+  .status .meta small{color:var(--ink2);font-weight:700}
+  .battery-box{
+    border:2px solid var(--ink);padding:6px 8px;background:var(--paper2);
+    display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13px;
+  }
+  .battery-num{
+    background:var(--orange);color:#fff;padding:3px 9px;font-size:18px;font-weight:900;
+    border:2px solid var(--ink);font-variant-numeric:tabular-nums;
+  }
+  .battery-num.low{background:var(--red)}
+  .battery-num.mid{background:#d98b1e}
+  .battery-bar{height:12px;border:2px solid var(--ink);background:#fff;overflow:hidden}
+  .battery-bar i{display:block;height:100%;background:var(--orange);transition:width .2s}
+  .battery-bar i.low{background:var(--red)}
+  .battery-bar i.mid{background:#d98b1e}
+
+  .meter{padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+  .meter .row{display:flex;justify-content:space-between;gap:6px}
+  .meter .row b{font-size:15px;font-variant-numeric:tabular-nums}
+  .meter .hint-small{font-size:11px;color:var(--ink2);line-height:1.5}
+
+  .logbox{padding:10px 12px;flex:1;min-height:150px;display:flex;flex-direction:column;gap:6px}
+  .logbox h3{font-size:12px;font-weight:900;letter-spacing:2px;border-bottom:2px dashed var(--ink);padding-bottom:5px}
+  .logline{font-size:11px;line-height:1.45;color:var(--ink2);word-break:break-all}
+  .logline b{color:var(--ink)}
+  .logline.hi{color:var(--orange);font-weight:900}
+
+  /* 仓库场景 */
+  .warehouse{
+    position:relative;min-height:286px;overflow:hidden;
+    background:
+      repeating-linear-gradient(0deg,transparent 0 13px,rgba(27,26,22,.08) 13px 14px),
+      repeating-linear-gradient(90deg,transparent 0 13px,rgba(27,26,22,.08) 13px 14px),
+      var(--paper2);
+  }
+  .shelves{
+    position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);
+    gap:6px;padding:8px;opacity:.65;pointer-events:none;
+  }
+  .shelf{
+    border:2px solid var(--ink);
+    background-image:radial-gradient(var(--ink) 1px,transparent 1px);
+    background-size:4px 4px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:900;color:var(--paper);
+  }
+  .shelf span{background:var(--ink);padding:1px 5px}
+  .shelf:nth-child(3n) span{background:var(--orange)}
+  .scene{
+    position:relative;z-index:2;height:100%;min-height:286px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    padding:12px 14px 10px;
+  }
+  .bubble{
+    align-self:flex-start;max-width:82%;
+    background:var(--paper);border:3px solid var(--ink);
+    padding:9px 13px;font-size:13px;font-weight:800;line-height:1.5;
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  .bubble.tutorial{border-color:var(--orange);box-shadow:4px 4px 0 var(--orange)}
+  .bubble::before{
+    content:"";position:absolute;width:0;height:0;border:0;
+  }
+  .bubble .who{font-size:10px;letter-spacing:1px;color:var(--orange);display:block;margin-bottom:3px}
+
+  .floor{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+  .robot{flex:0 0 76px;height:104px;display:flex;align-items:flex-end}
+  .robot svg{width:76px;height:104px;display:block}
+  .belt-wrap{
+    flex:1;min-width:0;border:3px solid var(--ink);background:var(--paper);
+    padding:8px 10px 6px;position:relative;
+  }
+  .belt-head{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:6px;
+  }
+  .belt-head .algo-name{color:var(--orange)}
+  .belt{
+    height:124px;display:flex;align-items:flex-end;justify-content:center;gap:5px;
+    padding:4px 6px 0;border-bottom:4px solid var(--ink);
+    background-image:repeating-linear-gradient(135deg,rgba(27,26,22,.06) 0 6px,transparent 6px 12px);
+    position:relative;
+  }
+  .belt.running{animation:beltmove .4s linear infinite}
+  @keyframes beltmove{from{background-position:0 0}to{background-position:17px 0}}
+  .boxcol{
+    flex:1;min-width:0;max-width:64px;height:100%;
+    display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;
+  }
+  .box{
+    width:100%;border:2px solid var(--ink);background:var(--ink);color:var(--paper);
+    display:flex;align-items:flex-start;justify-content:center;
+    font-size:11px;font-weight:900;padding-top:3px;
+    transition:background .08s,transform .08s,opacity .08s;
+    position:relative;
+    background-image:linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px);
+    background-size:5px 5px;
+  }
+  .box.cmp{background:var(--orange);color:#fff;transform:translateY(-8px);box-shadow:0 0 0 2px var(--ink)}
+  .box.pivot{background:#a13a12;color:#fff}
+  .box.sorted{background:var(--green);color:#fff}
+  .box.dim{opacity:.42}
+  .box.buf{background:var(--paper);color:var(--ink);border-style:dashed}
+  .box .w{position:relative;z-index:1}
+  .idx{font-size:10px;font-weight:900;color:var(--ink2)}
+  .scale{
+    flex:0 0 128px;border:3px solid var(--ink);background:var(--paper);
+    padding:6px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    min-height:104px;
+  }
+  .scale .label{font-size:10px;font-weight:900;letter-spacing:1px}
+  .scale svg{width:110px;height:58px}
+  .scale .val{font-size:12px;font-weight:900;color:var(--orange);min-height:16px}
+
+  /* 底部手牌 */
+  .hand-area{padding:10px 12px 12px}
+  .hand-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+  .hand-top .cap{font-size:12px;font-weight:900;letter-spacing:1px}
+  .hand-actions{display:flex;gap:6px;align-items:center}
+  .speedbtn{
+    border:2px solid var(--ink);background:var(--paper);font-size:11px;font-weight:900;padding:3px 8px;
+  }
+  .speedbtn:hover{background:var(--orange2)}
+  .swapbtn{
+    border:2px solid var(--ink);background:var(--ink);color:var(--paper);
+    font-size:12px;font-weight:900;padding:5px 11px;letter-spacing:.5px;
+  }
+  .swapbtn:hover{background:var(--orange);border-color:var(--orange)}
+  .swapbtn:disabled{opacity:.45;cursor:not-allowed}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .card{
+    border:3px solid var(--ink);background:var(--paper);
+    padding:8px 10px 9px;text-align:left;position:relative;
+    box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s;
+    display:flex;flex-direction:column;gap:6px;min-width:0;
+  }
+  .card:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--orange);border-color:var(--orange)}
+  .card:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+  .card:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .card .mini{height:38px;display:flex;align-items:flex-end;justify-content:center;gap:3px;
+    border-bottom:2px solid var(--ink);padding:0 4px 2px}
+  .card .mini i{width:11px;background:var(--ink);display:block}
+  .card .mini i.hot{background:var(--orange)}
+  .card .cname{font-size:17px;font-weight:900;letter-spacing:1px}
+  .card .cname small{font-size:10px;font-weight:700;color:var(--ink2);letter-spacing:0}
+  .card .tags{display:flex;gap:5px;flex-wrap:wrap}
+  .tag{border:2px solid var(--ink);font-size:10px;font-weight:900;padding:1px 5px;background:var(--paper2)}
+  .tag.space{background:var(--orange);color:#fff}
+  .tag.o{background:var(--ink);color:var(--paper)}
+  .card .ctip{font-size:10px;color:var(--ink2);line-height:1.35;min-height:26px}
+  .card .blocked{position:absolute;inset:0;background:rgba(27,26,22,.55);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;text-align:center;padding:8px}
+
+  /* 弹窗 */
+  .modal{
+    position:fixed;inset:0;background:rgba(20,18,14,.78);z-index:30;
+    display:none;align-items:center;justify-content:center;padding:16px;
+  }
+  .modal.show{display:flex}
+  .sheet{
+    width:min(680px,100%);max-height:90vh;overflow:auto;
+    background:var(--paper);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--orange);
+    padding:18px 20px;
+  }
+  .sheet h2{font-size:24px;font-weight:900;letter-spacing:2px;margin-bottom:4px}
+  .sheet .lead{font-size:12px;color:var(--ink2);margin-bottom:12px}
+  .sheet h3{font-size:13px;font-weight:900;border-bottom:2px dashed var(--ink);padding-bottom:4px;margin:14px 0 8px}
+  .sheet p,.sheet li{font-size:12px;line-height:1.7}
+  .sheet ul{padding-left:18px}
+  .bigbtn{
+    border:3px solid var(--ink);background:var(--orange);color:#fff;
+    font-size:15px;font-weight:900;padding:9px 22px;box-shadow:3px 3px 0 var(--ink);
+    margin-top:14px;
+  }
+  .bigbtn:hover{background:var(--orange2)}
+  .bigbtn.ghost{background:var(--paper);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+  th,td{border:2px solid var(--ink);padding:5px 6px;text-align:left}
+  th{background:var(--ink);color:var(--paper)}
+  .grade{font-size:38px;font-weight:900;color:var(--orange);line-height:1}
+  .scoreline{font-size:15px;font-weight:900;margin:8px 0}
+  .algolist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .algoitem{border:2px solid var(--ink);padding:8px;background:var(--paper2)}
+  .algoitem b{font-size:13px}
+  .algoitem p{font-size:11px;line-height:1.45;margin-top:3px}
+  .modal-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  @media(max-width:820px){
+    .layout{grid-template-columns:1fr}
+    .side{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .logbox{grid-column:1/-1;min-height:90px}
+    .cards{grid-template-columns:1fr}
+    .card .mini{height:26px}
+    .banner h1{font-size:26px}
+    .scale{flex-basis:96px}
+    .robot{flex-basis:56px}
+    .robot svg{width:56px;height:80px}
+  }
+  @media(max-width:520px){
+    .tbtn{white-space:nowrap;padding:4px 6px;font-size:11px}
+    .head .brand{font-size:12px;letter-spacing:1px}
+    .algolist{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="tape"></div>
+  <div class="head">
+    <div class="brand">BIG-O WAREHOUSE <span>///</span> 夜班调度台</div>
+    <div class="tools">
+      <button class="tbtn" id="btnHelp">玩法</button>
+      <button class="tbtn" id="btnCodex">图鉴</button>
+      <button class="tbtn on" id="btnSound">音效 开</button>
+      <button class="tbtn on" id="btnLang">EN</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="col">
+      <div class="panel banner">
+        <h1 id="tTitle">大O仓库</h1>
+        <div class="sub" id="tSub">电池撑得了多久？趁还有电，把车上的箱子按重量排好。</div>
+        <hr class="dashed">
+        <div class="rule" id="tRule">一共 8 辆车。每称一次，耗 <em>一格电</em>。</div>
+      </div>
+
+      <div class="panel warehouse">
+        <div class="shelves" id="shelves"></div>
+        <div class="scene">
+          <div class="bubble tutorial" id="bubble"><span class="who">仓库机器人 · 夜班</span><span id="bubbleText"></span></div>
+          <div class="floor">
+            <div class="robot" id="robot"></div>
+            <div class="belt-wrap">
+              <div class="belt-head">
+                <span id="beltLabel">传送带 · 按重量从轻到重</span>
+                <span class="algo-name" id="beltAlgo">待命</span>
+              </div>
+              <div class="belt" id="belt"></div>
+            </div>
+            <div class="scale">
+              <div class="label" id="scaleLabel">称 重 秤</div>
+              <svg viewBox="0 0 110 58" aria-hidden="true">
+                <line x1="55" y1="8" x2="55" y2="50" stroke="#1b1a16" stroke-width="3"/>
+                <polygon points="43,50 67,50 55,36" fill="#1b1a16"/>
+                <line id="beam" x1="12" y1="18" x2="98" y2="18" stroke="#1b1a16" stroke-width="4"/>
+                <line x1="20" y1="18" x2="20" y2="34" stroke="#1b1a16" stroke-width="2"/>
+                <line x1="90" y1="18" x2="90" y2="34" stroke="#1b1a16" stroke-width="2"/>
+                <rect id="panL" x="8" y="34" width="24" height="7" fill="#e8531a" stroke="#1b1a16" stroke-width="2"/>
+                <rect id="panR" x="78" y="34" width="24" height="7" fill="#1b1a16" stroke="#1b1a16" stroke-width="2"/>
+              </svg>
+              <div class="val" id="scaleVal">等待称重</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel hand-area">
+        <div class="hand-top">
+          <span class="cap" id="handCap">选择排序算法 · 比较次数＝耗电量</span>
+          <div class="hand-actions">
+            <button class="speedbtn" id="btnSpeed">速度 ×1</button>
+            <button class="speedbtn" id="btnSkip" style="display:none">跳过 ▸▸</button>
+            <button class="swapbtn" id="btnSwap">换手牌 −3</button>
+          </div>
+        </div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+
+    <div class="col side">
+      <div class="panel status">
+        <div class="car-no" id="carNo">第 1/8 车</div>
+        <div class="meta"><span id="boxCount">6 箱</span><small id="orderLabel">几乎有序</small></div>
+        <hr class="dashed" style="margin:2px 0">
+        <div class="battery-box">
+          <span id="batteryCap">电量</span>
+          <span class="battery-num" id="batteryNum">190</span>
+        </div>
+        <div class="battery-bar"><i id="batteryFill" style="width:100%"></i></div>
+      </div>
+
+      <div class="panel meter">
+        <div class="row"><span id="cmpCap">本车比较</span><b id="cmpNum">0</b></div>
+        <div class="row"><span id="totalCap">全夜比较</span><b id="totalNum">0</b></div>
+        <div class="row"><span id="bestCap">历史最少</span><b id="bestNum">—</b></div>
+        <div class="hint-small" id="spaceNote">仓库空位 16 格；归并/计数需临时占地。</div>
+      </div>
+
+      <div class="panel logbox">
+        <h3 id="logCap">调度记录</h3>
+        <div id="logList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const SPACE = 16;
+  const START_BATTERY = 190;
+  const LS_KEY = "bigo-warehouse-best-v1";
+
+  /* ---------- 算法插桩：所有比较均真实计数 ---------- */
+  const cmp = (ev, i, j, a, b) => ev.push({t:"cmp", i:i, j:j, a:a, b:b});
+  const swp = (ev, i, j) => ev.push({t:"swap", i:i, j:j});
+  const set = (ev, i, v) => ev.push({t:"set", i:i, v:v});
+  const focus = (ev, lo, hi) => ev.push({t:"focus", lo:lo, hi:hi});
+
+  function insertionSort(src){
+    const a = src.slice(), ev = [];
+    focus(ev, 0, a.length - 1);
+    for(let i = 1; i < a.length; i++){
+      const key = a[i];
+      let j = i - 1;
+      while(j >= 0){
+        cmp(ev, j, -1, a[j], key);
+        if(a[j] > key){ set(ev, j + 1, a[j]); a[j + 1] = a[j]; j--; }
+        else break;
+      }
+      if(j + 1 !== i){ set(ev, j + 1, key); a[j + 1] = key; }
+    }
+    return ev;
+  }
+  function bubbleSort(src){
+    const a = src.slice(), ev = [];
+    for(let end = a.length - 1; end > 0; end--){
+      let swapped = false;
+      focus(ev, 0, end);
+      for(let j = 0; j < end; j++){
+        cmp(ev, j, j + 1, a[j], a[j + 1]);
+        if(a[j] > a[j + 1]){ swp(ev, j, j + 1); const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; swapped = true; }
+      }
+      if(!swapped) break;
+    }
+    return ev;
+  }
+  function selectionSort(src){
+    const a = src.slice(), ev = [];
+    for(let i = 0; i < a.length - 1; i++){
+      let min = i;
+      focus(ev, i, a.length - 1);
+      for(let j = i + 1; j < a.length; j++){
+        cmp(ev, min, j, a[min], a[j]);
+        if(a[j] < a[min]) min = j;
+      }
+      if(min !== i){ swp(ev, i, min); const t = a[i]; a[i] = a[min]; a[min] = t; }
+    }
+    return ev;
+  }
+  function quickSort(src){
+    const a = src.slice(), ev = [];
+    function rec(lo, hi){
+      if(lo >= hi) return;
+      focus(ev, lo, hi);
+      const pivot = a[hi];
+      ev.push({t:"pivot", i:hi});
+      let i = lo;
+      for(let j = lo; j < hi; j++){
+        cmp(ev, j, hi, a[j], pivot);
+        if(a[j] < pivot){
+          if(i !== j){ swp(ev, i, j); const t = a[i]; a[i] = a[j]; a[j] = t; }
+          i++;
+        }
+      }
+      if(i !== hi){ swp(ev, i, hi); const t = a[i]; a[i] = a[hi]; a[hi] = t; }
+      rec(lo, i - 1);
+      rec(i + 1, hi);
+    }
+    rec(0, a.length - 1);
+    return ev;
+  }
+  function mergeSort(src){
+    const a = src.slice(), ev = [];
+    function rec(lo, hi){
+      if(lo >= hi) return;
+      const mid = (lo + hi) >> 1;
+      rec(lo, mid); rec(mid + 1, hi);
+      focus(ev, lo, hi);
+      const left = a.slice(lo, mid + 1), right = a.slice(mid + 1, hi + 1);
+      let i = 0, j = 0, k = lo;
+      while(i < left.length && j < right.length){
+        cmp(ev, lo + i, mid + 1 + j, left[i], right[j]);
+        if(left[i] <= right[j]){ set(ev, k, left[i]); a[k] = left[i]; i++; }
+        else { set(ev, k, right[j]); a[k] = right[j]; j++; }
+        k++;
+      }
+      while(i < left.length){ set(ev, k, left[i]); a[k] = left[i]; i++; k++; }
+      while(j < right.length){ set(ev, k, right[j]); a[k] = right[j]; j++; k++; }
+    }
+    rec(0, a.length - 1);
+    return ev;
+  }
+  function heapSort(src){
+    const a = src.slice(), ev = [];
+    function sift(start, end){
+      let root = start;
+      while(2 * root + 1 <= end){
+        let child = 2 * root + 1;
+        if(child + 1 <= end){
+          cmp(ev, child, child + 1, a[child], a[child + 1]);
+          if(a[child] < a[child + 1]) child++;
+        }
+        cmp(ev, root, child, a[root], a[child]);
+        if(a[root] < a[child]){
+          swp(ev, root, child);
+          const t = a[root]; a[root] = a[child]; a[child] = t;
+          root = child;
+        } else break;
+      }
+    }
+    for(let s = (a.length - 2) >> 1; s >= 0; s--) sift(s, a.length - 1);
+    for(let end = a.length - 1; end > 0; end--){
+      ev.push({t:"focus", lo:0, hi:end});
+      swp(ev, 0, end);
+      const t = a[0]; a[0] = a[end]; a[end] = t;
+      sift(0, end - 1);
+    }
+    return ev;
+  }
+  function shellSort(src){
+    const a = src.slice(), ev = [];
+    for(let gap = a.length >> 1; gap > 0; gap >>= 1){
+      focus(ev, 0, a.length - 1);
+      for(let i = gap; i < a.length; i++){
+        const key = a[i];
+        let j = i;
+        while(j >= gap){
+          cmp(ev, j - gap, j, a[j - gap], key);
+          if(a[j - gap] > key){ set(ev, j, a[j - gap]); a[j] = a[j - gap]; j -= gap; }
+          else break;
+        }
+        if(j !== i){ set(ev, j, key); a[j] = key; }
+      }
+    }
+    return ev;
+  }
+  function countingSort(src){
+    const a = src.slice(), ev = [];
+    const max = Math.max.apply(null, a);
+    const counts = new Array(max + 1).fill(0);
+    for(let i = 0; i < a.length; i++) counts[a[i]]++;
+    let k = 0;
+    for(let v = 0; v <= max; v++){
+      for(let c = 0; c < counts[v]; c++){
+        ev.push({t:"set", i:k, v:v});
+        a[k] = v;
+        k++;
+      }
+    }
+    return ev;
+  }
+
+  const ALGOS = [
+    { id:"insertion", name:"插入排序", en:"Insertion Sort", o:"O(n²) · 近序 O(n)", space:()=>0,
+      tip:{zh:"几乎有序时几乎不费力，倒序时最耗电", en:"Nearly free on almost-sorted; costly on reversed"},
+      mini:[2,4,3,5,7,6], hot:2, run:insertionSort },
+    { id:"quick", name:"快速排序", en:"Quick Sort", o:"O(n log n) · 末尾主元", space:()=>0,
+      tip:{zh:"随机很快；已排序/倒序会退化成平方级", en:"Fast on random; degrades on sorted / reversed (last pivot)"},
+      mini:[4,7,2,6,3,5], hot:5, run:quickSort },
+    { id:"merge", name:"归并排序", en:"Merge Sort", o:"O(n log n) 稳定", space:(a)=>a.length,
+      tip:{zh:"比较次数不看运气，代价是占 n 格空位", en:"Predictable comparisons; needs n scratch slots"},
+      mini:[3,6,2,5,4,7], hot:2, run:mergeSort },
+    { id:"bubble", name:"冒泡排序", en:"Bubble Sort", o:"O(n²) · 提前停止", space:()=>0,
+      tip:{zh:"相邻两两称重，错得越多搬得越久", en:"Weighs neighbours; early exit when a pass is clean"},
+      mini:[3,5,2,6,4,7], hot:2, run:bubbleSort },
+    { id:"selection", name:"选择排序", en:"Selection Sort", o:"O(n²) 固定", space:()=>0,
+      tip:{zh:"不管箱子怎么排，比较次数永远固定", en:"Exactly the same comparisons for any order"},
+      mini:[5,2,6,3,7,4], hot:0, run:selectionSort },
+    { id:"heap", name:"堆排序", en:"Heap Sort", o:"O(n log n) 原地", space:()=>0,
+      tip:{zh:"原地且稳定省电，但建堆要多次比较", en:"In-place and order-independent; heap build costs extra"},
+      mini:[6,4,7,3,5,2], hot:0, run:heapSort },
+    { id:"shell", name:"希尔排序", en:"Shell Sort", o:"O(n^1.3) 约", space:()=>0,
+      tip:{zh:"分组插入，折中方案；不占额外空位", en:"Gap insertion: a middle ground, in-place"},
+      mini:[5,3,6,2,7,4], hot:3, run:shellSort },
+    { id:"counting", name:"计数排序", en:"Counting Sort", o:"O(n+k) · 0 次称重", space:(a)=>Math.max.apply(null,a),
+      tip:{zh:"按重量刻度直接清点，一次不称；需 k 格空位", en:"Tally by known weight scale: zero weighings, needs k slots"},
+      mini:[2,4,2,3,4,2], hot:1, run:countingSort }
+  ];
+  const ALGO_MAP = {};
+  ALGOS.forEach(a => ALGO_MAP[a.id] = a);
+  const countCmp = ev => ev.reduce((s,e) => s + (e.t === "cmp" ? 1 : 0), 0);
+
+  /* ---------- 8 车关卡：同一夜班，不同有序度 ---------- */
+  const CARS = [
+    { arr:[1,3,2,4,6,5], label:{zh:"几乎有序", en:"Nearly sorted"},
+      hint:{zh:"这车只有几箱放错了位置。试试插入排序，把它们挪回去。",
+            en:"Only a couple of crates are out of place. Try Insertion Sort to slide them back."},
+      fixedHand:["insertion","quick","merge"] },
+    { arr:[11,1,18,5,16,6,14], label:{zh:"散装乱序", en:"Random order"},
+      hint:{zh:"重量错落，刻度跨到 18。分治类算法通常比平方级省电得多。",
+            en:"Mixed weights up to 18. Divide-and-conquer usually saves a lot of battery here."} },
+    { arr:[18,17,16,15,14,13,12,11], label:{zh:"完全倒序", en:"Reversed"},
+      hint:{zh:"整列倒着来！插入、冒泡和末尾主元快排都会退化到平方级。",
+            en:"Fully reversed! Insertion, Bubble and last-pivot Quick all degrade to quadratic."} },
+    { arr:[2,1,3,2,4,1,3,2], label:{zh:"小刻度重复", en:"Small range, duplicates"},
+      hint:{zh:"刻度只到 4！计数排序直接清点，一次都不用称。",
+            en:"Weights only go up to 4! Counting Sort tallies them with zero weighings."} },
+    { arr:[1,2,3,8,6,10,11,15,13], label:{zh:"几乎有序", en:"Nearly sorted"},
+      hint:{zh:"又是一车只错了几箱。别急着上重武器。",
+            en:"Another almost-sorted cart. Don't reach for the heavy machinery yet."} },
+    { arr:[14,6,19,1,10,20,3,17,7,13], label:{zh:"随机散装", en:"Random order"},
+      hint:{zh:"刻度跨到 20，清点账本放不下，只能靠比较。",
+            en:"Weights reach 20 — too wide for a counting ledger. You must compare."} },
+    { arr:[18,17,16,15,14,13,12,11,10,9,8], label:{zh:"完全倒序", en:"Reversed"},
+      hint:{zh:"刻度跨到 18，计数排序需要 18 格空位，超过仓库容量。",
+            en:"Weights reach 18 — Counting Sort needs 18 slots, more than the warehouse has."} },
+    { arr:[18,3,14,7,22,1,11,16,5,20,9,13], label:{zh:"大跨度乱序", en:"Wide-range chaos"},
+      hint:{zh:"最后一车：刻度 22，空位不够清点，只能老老实实比较。",
+            en:"Last cart: scale 22, too wide to tally. Real comparisons are unavoidable."} }
+  ];
+
+  const I18N = {
+    zh:{ title:"大O仓库", sub:"电池撑得了多久？趁还有电，把车上的箱子按重量排好。",
+      rule:"一共 8 辆车。每称一次，耗 <em>一格电</em>。", battery:"电量", cmp:"本车比较", total:"全夜比较",
+      best:"历史最少", log:"调度记录", hand:"选择排序算法 · 比较次数＝耗电量", swap:"换手牌 −3",
+      belt:"传送带 · 按重量从轻到重", idle:"待命", scale:"称 重 秤", wait:"等待称重",
+      space:"仓库空位 16 格；归并/计数需临时占地。", blocked:"空位不足：需 {n}/16 格",
+      car:"第 {i}/8 车", boxes:"{n} 箱", help:"玩法", codex:"图鉴", soundOn:"音效 开", soundOff:"音效 关" },
+    en:{ title:"Big-O Warehouse", sub:"How long will the battery last? Sort each cart's crates by weight before it dies.",
+      rule:"8 carts tonight. Every weighing costs <em>one battery cell</em>.", battery:"BATTERY", cmp:"Cart weighings",
+      total:"Total weighings", best:"Best run", log:"SHIFT LOG", hand:"Pick a sorting algorithm · comparisons = battery",
+      swap:"Redraw −3", belt:"CONVEYOR · LIGHT → HEAVY", idle:"IDLE", scale:"SCALE", wait:"Ready",
+      space:"16 floor slots; Merge & Counting need temporary space.", blocked:"Not enough space: {n}/16",
+      car:"Cart {i}/8", boxes:"{n} crates", help:"Rules", codex:"Codex", soundOn:"SFX ON", soundOff:"SFX OFF" }
+  };
+
+  /* ---------- 状态 ---------- */
+  let lang = "zh", sound = true, speed = 1, battery = START_BATTERY;
+  let carIdx = 0, hand = [], bag = [], display = [], running = false, currentAlgoId = null;
+  let timer = null, events = [], evIdx = 0, cmpUsed = 0, totalCmp = 0;
+  let range = [0, 0], pivotIdx = -1, highlight = [], lastWrite = -1;
+  let history = [], logs = [], gameOver = false;
+
+  const $ = id => document.getElementById(id);
+  const L = k => I18N[lang][k];
+  const txt = o => o ? (o[lang] || o.zh) : "";
+
+  let audio = null;
+  function beep(freq, dur, type, vol){
+    if(!sound) return;
+    try{
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = type || "square";
+      osc.frequency.value = freq;
+      g.gain.value = vol || 0.025;
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+      osc.connect(g); g.connect(audio.destination);
+      osc.start(); osc.stop(audio.currentTime + dur);
+    }catch(e){}
+  }
+
+  function renderShelves(){
+    const labels = ["1B","2B","5B","3B","8B","1B","4B","7B","2B","6B","1B","5B"];
+    $("shelves").innerHTML = labels.map(l => `<div class="shelf"><span>${l}</span></div>`).join("");
+  }
+
+  function robotSVG(mood){
+    const eyes = mood === "happy"
+      ? `<path d="M22 42h8v-6h-8zM46 42h8v-6h-8z" fill="#f3ecd9"/>`
+      : mood === "worried"
+      ? `<rect x="23" y="36" width="6" height="6" fill="#e8531a"/><rect x="47" y="36" width="6" height="6" fill="#e8531a"/>`
+      : `<rect x="23" y="38" width="7" height="7" fill="#f3ecd9"/><rect x="46" y="38" width="7" height="7" fill="#f3ecd9"/>`;
+    const mouth = mood === "happy"
+      ? `<path d="M30 52h16v4h-4v3h-8v-3h-4z" fill="#f3ecd9"/>`
+      : mood === "worried"
+      ? `<path d="M32 55h12" stroke="#f3ecd9" stroke-width="3"/>`
+      : `<path d="M32 52h12v3h-12z" fill="#f3ecd9"/>`;
+    const pct = Math.max(0, Math.min(1, battery / START_BATTERY));
+    return `<svg viewBox="0 0 76 104" aria-hidden="true">
+      <rect x="28" y="4" width="20" height="5" fill="#1b1a16"/>
+      <rect x="35" y="0" width="6" height="5" fill="#e8531a"/>
+      <rect x="12" y="9" width="52" height="56" fill="#1b1a16" stroke="#1b1a16" stroke-width="3"/>
+      <rect x="17" y="14" width="42" height="46" fill="#3b382e"/>
+      ${eyes}${mouth}
+      <rect x="19" y="67" width="38" height="26" fill="#1b1a16"/>
+      <rect x="23" y="71" width="30" height="10" fill="#f3ecd9"/>
+      <rect x="24" y="72" width="${Math.round(28*pct)}" height="8" fill="${pct<.22?'#c53025':'#e8531a'}"/>
+      <rect x="8" y="68" width="9" height="22" fill="#1b1a16"/>
+      <rect x="59" y="68" width="9" height="22" fill="#1b1a16"/>
+      <rect x="20" y="93" width="13" height="9" fill="#1b1a16"/>
+      <rect x="43" y="93" width="13" height="9" fill="#1b1a16"/>
+    </svg>`;
+  }
+
+  function say(text, tutorial){
+    const b = $("bubble");
+    b.classList.toggle("tutorial", !!tutorial);
+    b.querySelector(".who").textContent = lang === "zh" ? "仓库机器人 · 夜班" : "WAREHOUSE BOT · NIGHT SHIFT";
+    $("bubbleText").textContent = text;
+  }
+
+  function addLog(text, hi){
+    logs.unshift({text:text, hi:!!hi});
+    logs = logs.slice(0, 7);
+    $("logList").innerHTML = logs.map(l =>
+      `<div class="logline${l.hi?' hi':''}">${l.text}</div>`).join("");
+  }
+
+  function updateStatus(){
+    const car = CARS[carIdx];
+    $("carNo").textContent = L("car").replace("{i}", carIdx + 1);
+    $("boxCount").textContent = L("boxes").replace("{n}", car.arr.length);
+    $("orderLabel").textContent = txt(car.label);
+    $("batteryNum").textContent = battery;
+    $("batteryNum").className = "battery-num" + (battery <= 25 ? " low" : battery <= 60 ? " mid" : "");
+    const pct = Math.max(0, Math.min(100, battery / START_BATTERY * 100));
+    $("batteryFill").style.width = pct + "%";
+    $("batteryFill").className = battery <= 25 ? "low" : battery <= 60 ? "mid" : "";
+    $("cmpNum").textContent = cmpUsed;
+    $("totalNum").textContent = totalCmp;
+    const best = localStorage.getItem(LS_KEY);
+    $("bestNum").textContent = best ? best + " 格电剩余" : "—";
+    $("batteryCap").textContent = L("battery");
+    $("cmpCap").textContent = L("cmp");
+    $("totalCap").textContent = L("total");
+    $("bestCap").textContent = L("best");
+    $("logCap").textContent = L("log");
+    $("handCap").textContent = L("hand");
+    $("btnSwap").textContent = L("swap");
+    $("btnSwap").disabled = battery <= 3 || running || gameOver;
+    $("beltLabel").textContent = L("belt");
+    $("scaleLabel").textContent = L("scale");
+    $("spaceNote").textContent = L("space");
+    $("btnHelp").textContent = L("help");
+    $("btnCodex").textContent = L("codex");
+    $("btnSound").textContent = sound ? L("soundOn") : L("soundOff");
+    $("btnLang").textContent = lang === "zh" ? "EN" : "中文";
+    $("tTitle").textContent = L("title");
+    $("tSub").textContent = L("sub");
+    $("tRule").innerHTML = L("rule");
+  }
+
+  function drawFromBag(n){
+    const out = [];
+    for(let k = 0; k < n; k++){
+      if(!bag.length){
+        bag = ALGOS.map(a => a.id);
+        for(let i = bag.length - 1; i > 0; i--){
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+        }
+      }
+      out.push(bag.pop());
+    }
+    return out;
+  }
+
+  function renderBelt(){
+    const car = CARS[carIdx];
+    const maxW = Math.max.apply(null, car.arr);
+    const minH = 18, maxH = 96;
+    const n = display.length;
+    $("belt").innerHTML = display.map((v, i) => {
+      const h = Math.round(minH + (v / maxW) * (maxH - minH));
+      const cls = [];
+      if(highlight.includes(i)) cls.push("cmp");
+      else if(i === pivotIdx) cls.push("pivot");
+      else if(range[0] <= i && i <= range[1] && i === lastWrite) cls.push("buf");
+      else if(i < range[0] || i > range[1]) cls.push("dim");
+      return `<div class="boxcol"><div class="box ${cls.join(" ")}" style="height:${h}px"><span class="w">${v}</span></div><span class="idx">${i+1}</span></div>`;
+    }).join("");
+    $("robot").innerHTML = robotSVG(battery <= 20 ? "worried" : (running ? "work" : "normal"));
+  }
+
+  function renderCards(){
+    const arr = CARS[carIdx].arr;
+    $("cards").innerHTML = hand.map(id => {
+      const a = ALGO_MAP[id];
+      const need = a.space(arr);
+      const blocked = need > SPACE;
+      const mini = a.mini.map((h, i) => `<i class="${i === a.hot ? "hot" : ""}" style="height:${h*5}px"></i>`).join("");
+      const tags = `<span class="tag o">${a.o}</span><span class="tag ${need?'space':''}">${need ? (lang==='zh' ? '占地 '+need+'/16' : 'space '+need+'/16') : (lang==='zh'?'原地排':'in-place')}</span>`;
+      return `<button class="card" data-algo="${a.id}" ${blocked||running||gameOver?'disabled':''}>
+        <div class="mini">${mini}</div>
+        <div class="cname">${lang==='zh'?a.name:a.en} <small>${lang==='zh'?a.en:a.name}</small></div>
+        <div class="tags">${tags}</div>
+        <div class="ctip">${txt(a.tip)}</div>
+        ${blocked ? `<div class="blocked">${L("blocked").replace("{n}", need)}</div>` : ""}
+      </button>`;
+    }).join("");
+    $("cards").querySelectorAll(".card").forEach(btn => {
+      btn.addEventListener("click", () => startSort(btn.dataset.algo));
+    });
+  }
+
+  function setScale(ev){
+    if(!ev || ev.t !== "cmp"){
+      $("scaleVal").textContent = L("wait");
+      $("beam").setAttribute("y1", "18"); $("beam").setAttribute("y2", "18");
+      $("panL").setAttribute("y", "34"); $("panR").setAttribute("y", "34");
+      return;
+    }
+    const left = ev.a, right = ev.b;
+    $("scaleVal").textContent = `${left} ${left>right?">":(left<right?"<":"=")} ${right}`;
+    const tilt = left > right ? 6 : left < right ? -6 : 0;
+    $("beam").setAttribute("y1", String(18 - tilt));
+    $("beam").setAttribute("y2", String(18 + tilt));
+    $("panL").setAttribute("y", String(34 - tilt));
+    $("panR").setAttribute("y", String(34 + tilt));
+  }
+
+  function applyEvent(ev){
+    switch(ev.t){
+      case "cmp":
+        cmpUsed++; battery--;
+        highlight = ev.j < 0 ? [ev.i] : [ev.i, ev.j];
+        lastWrite = -1;
+        setScale(ev);
+        beep(320 + ev.a * 18, 0.035, "square", 0.018);
+        break;
+      case "swap":{
+        const t = display[ev.i]; display[ev.i] = display[ev.j]; display[ev.j] = t;
+        highlight = []; lastWrite = -1;
+        beep(140, 0.05, "triangle", 0.03);
+        break;
+      }
+      case "set":
+        display[ev.i] = ev.v;
+        highlight = []; lastWrite = ev.i;
+        beep(210 + ev.v * 10, 0.025, "sine", 0.016);
+        break;
+      case "focus":
+        range = [ev.lo, ev.hi]; highlight = []; break;
+      case "pivot":
+        pivotIdx = ev.i; break;
+    }
+  }
+
+  function stopTimer(){
+    if(timer){ clearTimeout(timer); timer = null; }
+  }
+
+  function startSort(id){
+    if(running || gameOver) return;
+    const algo = ALGO_MAP[id];
+    const car = CARS[carIdx];
+    if(algo.space(car.arr) > SPACE) return;
+
+    stopTimer();
+    running = true;
+    currentAlgoId = id;
+    display = car.arr.slice();
+    events = algo.run(car.arr);
+    evIdx = 0; cmpUsed = 0;
+    range = [0, car.arr.length - 1];
+    pivotIdx = -1; highlight = []; lastWrite = -1;
+    $("beltAlgo").textContent = lang === "zh" ? algo.name : algo.en;
+    $("belt").classList.add("running");
+    $("btnSkip").style.display = "inline-block";
+    $("cards").querySelectorAll(".card").forEach(b => b.disabled = true);
+    $("btnSwap").disabled = true;
+    say(lang === "zh"
+      ? `启动${algo.name}，正在按刻度逐箱称重……`
+      : `Running ${algo.en}, weighing crates...`, false);
+    addLog((lang==='zh'?'▶ 使用 ':'▶ ')+(lang==='zh'?algo.name:algo.en));
+    updateStatus();
+    renderBelt();
+    tick();
+  }
+
+  function tick(){
+    if(!running) return;
+    const step = speed === 3 ? 2 : 1;
+    for(let s = 0; s < step; s++){
+      if(evIdx >= events.length){ finishSort(); return; }
+      applyEvent(events[evIdx++]);
+      if(battery <= 0){
+        battery = 0;
+        updateStatus(); renderBelt();
+        failShift();
+        return;
+      }
+    }
+    updateStatus();
+    renderBelt();
+    timer = setTimeout(tick, speed === 3 ? 18 : 55);
+  }
+
+  function skipSort(){
+    if(!running) return;
+    stopTimer();
+    while(evIdx < events.length){
+      applyEvent(events[evIdx++]);
+      if(battery <= 0){ battery = 0; updateStatus(); renderBelt(); failShift(); return; }
+    }
+    finishSort();
+  }
+
+  function allAlgoCosts(arr){
+    return ALGOS.map(a => ({
+      id: a.id,
+      name: lang === "zh" ? a.name : a.en,
+      cost: countCmp(a.run(arr)),
+      fits: a.space(arr) <= SPACE
+    }));
+  }
+
+  function finishSort(){
+    stopTimer();
+    running = false;
+    $("belt").classList.remove("running");
+    $("btnSkip").style.display = "none";
+    highlight = []; lastWrite = -1;
+    pivotIdx = -1;
+    const car = CARS[carIdx];
+    const chosen = ALGO_MAP[currentAlgoId];
+    const sorted = display.every((v, i) => i === 0 || display[i-1] <= v);
+    const costs = allAlgoCosts(car.arr).filter(c => c.fits).sort((a,b) => a.cost - b.cost);
+    const best = costs[0];
+    const actualName = lang === "zh" ? chosen.name : chosen.en;
+    history.push({car:carIdx+1, algo:actualName, cmp:cmpUsed, best:best.name, bestCmp:best.cost});
+    totalCmp += cmpUsed;
+    const saved = best.cost - cmpUsed;
+    beep(660, .12, "sine", .04);
+    setTimeout(() => beep(880, .16, "sine", .04), 110);
+    addLog(`✓ ${lang==='zh'?'排好':'Sorted'} · ${cmpUsed} ${lang==='zh'?'次比较':'cmp'} · ${lang==='zh'?'剩余':'left'} ${battery}`, true);
+    if(sorted){
+      const msg = lang === "zh"
+        ? `排好了！这车称了 ${cmpUsed} 次，耗 ${cmpUsed} 格电。${saved === 0 ? "正好是全场最省！" : `最省的${best.name}只要 ${best.cost} 次。`}`
+        : `Sorted! ${cmpUsed} weighings = ${cmpUsed} cells. ${saved === 0 ? "Optimal for this cart!" : `Best was ${best.name} at ${best.cost}.`}`;
+      say(msg, false);
+    }
+    updateStatus(); renderBelt(); renderCards();
+    if(carIdx === CARS.length - 1){ endShift(); return; }
+    showSheet(`<h2>${lang==='zh'?'本车完成':'CART CLEARED'} · ${carIdx+1}/8</h2>
+      <div class="scoreline">${lang==='zh'?'比较次数':'Weighings'}: ${cmpUsed} &nbsp;|&nbsp; ${lang==='zh'?'剩余电量':'Battery left'}: ${battery}/${START_BATTERY}</div>
+      <table><tr><th>${lang==='zh'?'算法':'Algorithm'}</th><th>${lang==='zh'?'本车比较次数':'Comparisons on this cart'}</th></tr>
+      ${costs.map(c=>`<tr${c.cost===best.cost?' style="background:#ffe0c4;font-weight:900"':''}><td>${c.name}</td><td>${c.cost}</td></tr>`).join("")}
+      </table>
+      <p style="margin-top:10px">${lang==='zh'?'换手牌要花 3 格电，别忘了算进总成本。':'Redrawing costs 3 cells — count it into the total.'}</p>
+      <div class="modal-actions"><button class="bigbtn" id="nextBtn">${lang==='zh'?'开下一辆车 ▸':'Next cart ▸'}</button></div>`);
+    $("nextBtn").onclick = () => { closeModal(); nextCar(); };
+  }
+
+  function nextCar(){
+    carIdx++;
+    cmpUsed = 0;
+    display = CARS[carIdx].arr.slice();
+    range = [0, display.length - 1];
+    highlight = []; pivotIdx = -1; lastWrite = -1;
+    hand = CARS[carIdx].fixedHand ? CARS[carIdx].fixedHand.slice() : drawFromBag(3);
+    setScale(null);
+    $("beltAlgo").textContent = L("idle");
+    $("btnSwap").disabled = false;
+    say(txt(CARS[carIdx].hint), true);
+    updateStatus(); renderBelt(); renderCards();
+  }
+
+  function swapHand(){
+    if(running || gameOver) return;
+    if(battery <= 3){
+      say(lang==='zh'?'电量不足 3 格，换不起手牌了，只能硬着头皮排。':'Less than 3 cells left — no redraw. Make do with these cards.', true);
+      beep(150, .12, "sawtooth", .03);
+      return;
+    }
+    battery -= 3;
+    const old = hand.join(",");
+    let next = drawFromBag(3);
+    if(next.join(",") === old) next = drawFromBag(3);
+    hand = next;
+    beep(240, .08, "sawtooth", .025);
+    addLog(`${lang==='zh'?'↻ 换手牌 −3 格电':'↻ Redraw −3 cells'}`);
+    say(lang==='zh'?'换了一批算法卡牌，花掉 3 格电。再想想这车适合哪种。':'New algorithm cards, 3 cells spent. Pick wisely.', false);
+    updateStatus(); renderCards();
+  }
+
+  function failShift(){
+    stopTimer(); running = false; gameOver = true;
+    $("belt").classList.remove("running");
+    $("btnSkip").style.display = "none";
+    beep(180, .3, "sawtooth", .05);
+    setTimeout(()=>beep(120, .4, "sawtooth", .05), 260);
+    say(lang==='zh'?'电量耗尽……机器人停在传送带旁。':'Battery drained... the bot halts by the conveyor.', true);
+    updateStatus(); renderCards();
+    showSheet(`<h2>${lang==='zh'?'电量耗尽':'BATTERY DEPLETED'}</h2>
+      <p class="lead">${lang==='zh'?'能少称一次，就少称一次。':'Every weighing you skip is a cell saved.'}</p>
+      <div class="scoreline">${lang==='zh'?'坚持到':'Reached'} ${carIdx+1}/8 ${lang==='zh'?'车':'carts'} · ${lang==='zh'?'共比较':'total comparisons'} ${totalCmp+cmpUsed}</div>
+      ${historyTable()}
+      <div class="modal-actions"><button class="bigbtn" id="againBtn">${lang==='zh'?'重开夜班':'Restart shift'}</button></div>`);
+    $("againBtn").onclick = () => restart();
+  }
+
+  function endShift(){
+    gameOver = true;
+    const remain = battery;
+    const prev = parseInt(localStorage.getItem(LS_KEY) || "0", 10);
+    if(remain > prev) localStorage.setItem(LS_KEY, String(remain));
+    const grade = remain >= 70 ? "S" : remain >= 45 ? "A" : remain >= 20 ? "B" : "C";
+    const tip = grade === "S"
+      ? (lang==='zh'?'你几乎每次都挑对了算法，电量绰绰有余。':'You picked the right algorithm almost every cart.')
+      : (lang==='zh'?'看看下表：同一车换个算法，可能省下几十格电。':'Check the table: a different algorithm on the same cart could save dozens of cells.');
+    beep(523,.12,"sine",.04); setTimeout(()=>beep(659,.12,"sine",.04),120); setTimeout(()=>beep(784,.24,"sine",.04),240);
+    say(lang==='zh'?`夜班结束！剩余 ${remain} 格电。`:`Shift complete! ${remain} battery cells left.`, false);
+    updateStatus();
+    showSheet(`<div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h2>${lang==='zh'?'夜班完成':'SHIFT COMPLETE'}</h2>
+        <div class="scoreline">${lang==='zh'?'剩余电量':'Battery left'}: <b>${remain}</b> / ${START_BATTERY} &nbsp;·&nbsp; ${lang==='zh'?'总比较':'Total comparisons'}: ${totalCmp}</div></div>
+        <div class="grade">${grade}</div></div>
+      <p>${tip}</p>
+      ${historyTable()}
+      <div class="modal-actions"><button class="bigbtn" id="againBtn">${lang==='zh'?'再来一夜':'Play again'}</button></div>`);
+    $("againBtn").onclick = () => restart();
+  }
+
+  function historyTable(){
+    return `<table><tr><th>${lang==='zh'?'车':'Cart'}</th><th>${lang==='zh'?'你选的算法':'Your algorithm'}</th>
+      <th>${lang==='zh'?'比较':'Weighings'}</th><th>${lang==='zh'?'本车最省':'Best possible'}</th><th>${lang==='zh'?'最少次':'Min'}</th></tr>
+      ${history.map(h=>`<tr><td>${h.car}</td><td>${h.algo}</td><td>${h.cmp}</td><td>${h.best}</td><td>${h.bestCmp}</td></tr>`).join("")}</table>`;
+  }
+
+  function showSheet(html){
+    $("sheet").innerHTML = html;
+    $("modal").classList.add("show");
+  }
+  function closeModal(){ $("modal").classList.remove("show"); }
+
+  function restart(){
+    closeModal(); stopTimer();
+    battery = START_BATTERY; carIdx = 0; cmpUsed = 0; totalCmp = 0;
+    history = []; logs = []; gameOver = false; running = false; bag = [];
+    display = CARS[0].arr.slice();
+    hand = CARS[0].fixedHand.slice();
+    range = [0, display.length - 1]; highlight = []; pivotIdx = -1; lastWrite = -1;
+    $("beltAlgo").textContent = L("idle");
+    $("belt").classList.remove("running");
+    $("btnSkip").style.display = "none";
+    $("btnSwap").disabled = false;
+    setScale(null);
+    say(txt(CARS[0].hint), true);
+    addLog(lang==='zh'?'夜班开始。能少称一次，就少称一次。':'Night shift begins. One less weighing, one more cell.');
+    updateStatus(); renderBelt(); renderCards();
+  }
+
+  function showHelp(){
+    showSheet(`<h2>${lang==='zh'?'大O仓库 · 玩法':'Big-O Warehouse · Rules'}</h2>
+      <p class="lead">${lang==='zh'?'给仓库机器人挑排序算法，用最少的称重比较把每车箱子从轻到重排好。':'Choose a sorting algorithm for the warehouse bot. Sort every cart light→heavy with as few comparisons as possible.'}</p>
+      <ul>
+        <li>${lang==='zh'?'每比较一对箱子＝称一次＝耗 1 格电；搬动、写入不耗电。':'Each comparison of two crates = 1 weighing = 1 battery cell; moves and writes are free.'}</li>
+        <li>${lang==='zh'?'共 8 辆车，输入顺序不同：近序、随机、完全倒序、大量重复、大跨度。':'8 carts with different input patterns: nearly sorted, random, reversed, duplicates, wide-range.'}</li>
+        <li>${lang==='zh'?'算法卡上写着时间复杂度和占用空位。归并要占 n 格，计数要占最大刻度 k 格（≤16 才能用）。':'Cards show complexity and floor space. Merge needs n slots; Counting needs k = max weight slots (≤16).'}</li>
+        <li>${lang==='zh'?'计数排序按已知刻度直接清点，0 次比较——但空位不够时用不了。':'Counting Sort tallies by known weight scale with 0 comparisons — unusable when space runs out.'}</li>
+        <li>${lang==='zh'?'手牌不合适可以“换手牌 −3”，消耗 3 格电重抽三张。':'Redraw costs 3 cells and deals three new cards.'}</li>
+        <li>${lang==='zh'?'电量耗尽则夜班失败；通关后剩余电量就是分数。':'Run out of battery and the shift fails; leftover battery is your score.'}</li>
+      </ul>
+      <div class="modal-actions"><button class="bigbtn" id="okBtn">${lang==='zh'?'开始调度':'Got it'}</button></div>`);
+    $("okBtn").onclick = closeModal;
+  }
+
+  function showCodex(){
+    showSheet(`<h2>${lang==='zh'?'排序算法图鉴':'Algorithm Codex'}</h2>
+      <p class="lead">${lang==='zh'?'同一个数组，不同算法的比较次数可能差好几倍。':'On the same cart, comparison counts can differ by several times.'}</p>
+      <div class="algolist">${ALGOS.map(a=>`<div class="algoitem"><b>${lang==='zh'?a.name:a.en}</b> <span class="tag o">${a.o}</span>
+        <p>${txt(a.tip)}</p></div>`).join("")}</div>
+      <div class="modal-actions"><button class="bigbtn" id="okBtn">${lang==='zh'?'返回':'Back'}</button></div>`);
+    $("okBtn").onclick = closeModal;
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $("btnHelp").onclick = showHelp;
+  $("btnCodex").onclick = showCodex;
+  $("btnSound").onclick = () => { sound = !sound; updateStatus(); if(sound) beep(600,.06,"sine",.03); };
+  $("btnLang").onclick = () => {
+    lang = lang === "zh" ? "en" : "zh";
+    updateStatus(); renderCards(); renderBelt();
+    if($("modal").classList.contains("show")) showHelp();
+    // 保留当前机器人台词
+    if(!running && !gameOver) say(txt(CARS[carIdx].hint), true);
+  };
+  $("btnSwap").onclick = swapHand;
+  $("btnSpeed").onclick = () => {
+    speed = speed === 1 ? 3 : 1;
+    $("btnSpeed").textContent = speed === 3 ? "速度 ×3" : "速度 ×1";
+  };
+  $("btnSkip").onclick = skipSort;
+  $("modal").addEventListener("click", e => { if(e.target === $("modal") && !gameOver) closeModal(); });
+
+  /* ---------- 启动 ---------- */
+  renderShelves();
+  restart();
+  // 暴露只读调试钩子，便于自动化核验（不影响玩法）
+  window.__sorter = {
+    get state(){ return {battery, carIdx, cmpUsed, totalCmp, hand, display:display.slice(), running, gameOver}; },
+    costs: allAlgoCosts,
+    eventCount: id => events.filter(e=>e.t==="cmp").length,
+    algoIds: ALGOS.map(a=>a.id)
+  };
+})();
+</script>
+</body>
+</html>
