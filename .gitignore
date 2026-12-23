@@ -1,0 +1,17 @@
+# Dependencies and installer-managed runtime
+node_modules/
+.ga-tmp/
+.venv/
+__pycache__/
+*.pyc
+
+# Generated host skill copies and local tool configs (recreated by init)
+.agents/
+.claude/
+.codebuddy/
+.codex/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log

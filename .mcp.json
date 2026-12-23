@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "game_anything": {
+      "command": "node",
+      "args": [
+        "node_modules/game-anything/scripts/game-anything.mjs",
+        "creation-host"
+      ]
+    }
+  }
+}
